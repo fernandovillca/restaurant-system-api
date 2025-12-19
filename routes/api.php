@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Category\Controllers\CategoryController;
 use App\Modules\Test\Controllers\TaskController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -16,3 +17,5 @@ Route::get('/user', function (Request $request) {
 Route::prefix('test')->group(function () {
     Route::apiResource('tasks', TaskController::class);
 });
+
+Route::apiResource('categories', CategoryController::class);
