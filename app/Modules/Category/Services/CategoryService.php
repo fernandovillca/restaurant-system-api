@@ -12,6 +12,11 @@ class CategoryService
         return Category::all();
     }
 
+    public function getPaginated(int $perPage = 10)
+    {
+        return Category::paginate($perPage);
+    }
+
     public function getById(int $id): Category
     {
         return Category::findOrFail($id);

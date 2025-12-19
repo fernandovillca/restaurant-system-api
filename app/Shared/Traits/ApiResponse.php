@@ -3,103 +3,103 @@
 namespace App\Shared\Traits;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\ResourceCollection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 trait ApiResponse
 {
-    /**
-     * Respuesta exitosa
-     */
-    protected function successResponse($data = null, string $message = 'Success', int $statusCode = 200): JsonResponse
-    {
-        return response()->json([
-            'statusCode' => $statusCode,
-            'message' => $message,
-            'data' => $data,
-        ], $statusCode);
-    }
-
-    /**
-     * Respuesta de error
-     */
-    protected function errorResponse(string $message = 'Internal server error', int $statusCode = 500, $errors = null, string $error = null): JsonResponse
-    {
+    protected function successResponse(
+        $data = null,
+        string $message = 'Operación exitosa',
+        int $statusCode = 200
+    ): JsonResponse {
         $response = [
             'statusCode' => $statusCode,
             'message' => $message,
         ];
 
-        if ($error) {
-            $response['error'] = $error;
+        if ($data !== null) {
+            if ($data instanceof ResourceCollection && $data->resource instanceof LengthAwarePaginator) {
+                $paginator = $data->resource;
+
+                $response['data'] = $data->items();
+                $response['meta'] = [
+                    'total' => $paginator->total(),
+                    'page' => $paginator->currentPage(),
+                    'limit' => $paginator->perPage(),
+                ];
+            } else {
+                $response['data'] = $data;
+            }
         }
 
-        if ($errors) {
+        return response()->json($response, $statusCode);
+    }
+
+    protected function errorResponse(
+        string $message = 'Error en la operación',
+        int $statusCode = 400,
+        $errors = null
+    ): JsonResponse {
+        $response = [
+            'statusCode' => $statusCode,
+            'message' => $message,
+        ];
+
+        if ($errors !== null) {
             $response['errors'] = $errors;
         }
 
         return response()->json($response, $statusCode);
     }
 
-    /**
-     * Respuesta para recurso no encontrado
-     */
-    protected function notFoundResponse(string $message = 'Not Found', string $error = 'Resource not found'): JsonResponse
+    protected function validationErrorResponse($errors): JsonResponse
     {
-        return $this->errorResponse($message, 404, null, $error);
+        return response()->json([
+            'success' => false,
+            'message' => 'Error de validación',
+            'errors' => $errors,
+        ], 422);
     }
 
-    /**
-     * Respuesta para validación fallida (Bad Request)
-     */
-    protected function validationErrorResponse($errors, string $message = 'Validation failed'): JsonResponse
+    protected function unauthorizedResponse(string $message = 'No autorizado'): JsonResponse
     {
-        return $this->errorResponse($message, 400, $errors, 'Bad Request');
+        return response()->json([
+            'success' => false,
+            'message' => $message,
+        ], 401);
     }
 
-    /**
-     * Respuesta para recurso creado
-     */
-    protected function createdResponse($data = null, string $message = 'Resource created successfully'): JsonResponse
+    protected function forbiddenResponse(string $message = 'No tienes permisos para esta acción'): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => $message
+        ], 403);
+    }
+
+    protected function notFoundResponse(string $message = 'Recurso no encontrado'): JsonResponse
+    {
+        return response()->json([
+            'statusCode' => 404,
+            'message' => $message,
+            'error' => "Not Found"
+        ], 404);
+    }
+
+    protected function createdResponse($data, string $message = 'Recurso creado exitosamente'): JsonResponse
     {
         return $this->successResponse($data, $message, 201);
     }
 
     /**
-     * Respuesta para recurso actualizado
+     * Respuesta de recurso eliminado
      */
-    protected function updatedResponse($data = null, string $message = 'Resource updated successfully'): JsonResponse
+    protected function deletedResponse(string $message = 'Recurso eliminado exitosamente'): JsonResponse
     {
-        return $this->successResponse($data, $message, 200);
-    }
-
-    /**
-     * Respuesta para recurso eliminado
-     */
-    protected function deletedResponse(string $message = 'Resource deleted successfully'): JsonResponse
-    {
-        return $this->successResponse(null, $message, 200);
-    }
-
-    /**
-     * Respuesta para no autorizado
-     */
-    protected function unauthorizedResponse(string $message = 'Unauthorized'): JsonResponse
-    {
-        return $this->errorResponse($message, 401, null, 'Unauthorized');
-    }
-
-    /**
-     * Respuesta para prohibido
-     */
-    protected function forbiddenResponse(string $message = 'Forbidden'): JsonResponse
-    {
-        return $this->errorResponse($message, 403, null, 'Forbidden');
-    }
-
-    /**
-     * Respuesta para conflicto
-     */
-    protected function conflictResponse(string $message = 'Conflict', $errors = null): JsonResponse
-    {
-        return $this->errorResponse($message, 409, $errors, 'Conflict');
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+        ], 200);
     }
 }
